@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Malar Auto Garage Billing</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--brand:#6366f1;--blue:#818cf8;--sun:#f59e0b;--bad:#ef4444;--ok:#10b981;--sidebar-bg:#0f172a;--sidebar-hover:#1e293b;--surface:#ffffff;--bg:#f1f5f9}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font-family:'Inter',sans-serif;background:var(--bg)}
+button,input,select,textarea{font:inherit}button{border:0;border-radius:8px;background:var(--brand);color:#fff;font-weight:700;padding:10px 14px;cursor:pointer;transition:all .15s ease}.light{background:#eef2ff;color:var(--brand)}.dark{background:var(--sidebar-bg)}.warn{background:var(--sun);color:#422006}.danger{background:var(--bad)}
+button:active{transform:scale(0.95)}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;padding:9px 10px;outline:none;transition:border .2s, box-shadow .2s}input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px #6366f122}label{display:grid;gap:6px;font-size:13px;color:var(--muted);font-weight:700}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{background:#f8fafc;color:#334155;font-size:12px;text-transform:uppercase;letter-spacing:.5px}.muted{color:var(--muted)}.small{font-size:12px}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.right{margin-left:auto}.grid{display:grid;gap:13px}.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.login{max-width:480px;margin:7vh auto;padding:26px;border:1px solid var(--line);border-radius:16px;background:#fffffff0;box-shadow:0 18px 55px #0f172a22;animation:fadeSlideUp .6s cubic-bezier(.16,1,.3,1) forwards}.login h1,.login p{text-align:center;margin:0}.login p{margin:8px 0 22px;color:var(--muted)}.logo{width:220px;margin:0 auto 16px;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 8px 20px #0f172a33}.logo img{width:100%;display:block}
+
+.layout{display:grid;grid-template-columns:250px 1fr;min-height:100vh}.side{height:100vh;position:sticky;top:0;overflow-y:auto;background:var(--sidebar-bg);border-right:1px solid #1e293b;padding:17px;color:#fff}.brand{display:flex;gap:11px;align-items:center;margin-bottom:25px;animation:fadeSlideUp .5s ease forwards}.brandLogo{width:65px;height:65px;border-radius:8px;overflow:hidden;background:#fff;flex:0 0 auto;padding:2px;box-shadow:0 2px 5px #0001}.brandLogo img{width:100%;height:100%;object-fit:contain;border-radius:6px}.brand b{display:block;font-size:18px;color:#fff}.brand span{font-size:12px;color:#94a3b8}
+.nav{display:grid;gap:4px;animation:fadeIn .6s ease forwards}.nav button{text-align:left;background:transparent;color:#cbd5e1;border:1px solid transparent;padding:10px;border-radius:8px;transition:all .2s ease}.nav button.active,.nav button:hover{background:var(--sidebar-hover);border-color:#334155;color:#fff}.nav button:hover{transform:translateX(4px)}.nav button.active{transform:translateX(0)}
+
+.content{padding:22px;min-width:0;overflow-x:hidden;animation:fadeIn .3s ease}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;background:var(--surface);padding:16px;border-radius:12px;border:1px solid var(--line);animation:fadeSlideUp .4s ease forwards}.top h2{margin:0;color:var(--ink)}.greet{color:var(--muted);font-weight:700;font-size:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 1px 3px #0f172a0a;animation:fadeSlideUp .4s cubic-bezier(.16,1,.3,1) forwards}.stat b{font-size:26px;color:var(--ink)}.stat span{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:4px}.view{display:none}.view.active{display:block;animation:fadeSlideUp .35s cubic-bezier(.16,1,.3,1) forwards}.due{color:var(--bad);font-weight:900}.paid{color:var(--ok);font-weight:900}.hidden{display:none!important}
+.status-btn{font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;border:1px solid transparent;font-weight:800;transition:all .2s}.status-received{background:#d1fae5;color:#065f46;border-color:#6ee7b7}.status-not-received{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+.suggestWrap{position:relative}.suggest{position:absolute;z-index:80;left:0;right:0;top:calc(100% + 5px);max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 36px #0f172a29;animation:fadeIn .2s ease}.items .suggest{position:fixed;left:auto;right:auto;top:auto;min-width:310px}.suggest button{display:block;width:100%;border-radius:0;background:#fff;color:var(--ink);text-align:left;border-bottom:1px solid #f1f5f9;padding:8px 10px}.suggest button.active,.suggest button:hover{background:#eef2ff}
+.billShell{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:start}.items input{padding:8px}.itemName{min-width:130px}#billPreview{background:#fff;color:#111;min-height:1080px;padding:27px;border:1px solid #d6d6d6;box-shadow:0 9px 25px #0001;border-radius:4px;animation:fadeIn .4s ease}.invHead{border-bottom:2px solid #111;padding-bottom:10px}.invTitle h1{font-size:28px;margin:0}.invTitle p{font-size:12px;margin:3px 0}.meta{display:grid;grid-template-columns:1.15fr .85fr;gap:12px;margin:12px 0;font-size:13px}.detailTable td{border:1px solid #333;padding:6px;font-size:12px}.detailTable td:first-child{width:112px;background:#f7f7f7;font-weight:800}.billSectionTitle{margin:10px 0 6px;font-size:13px;font-weight:900;text-transform:uppercase}.billTable th,.billTable td{border:1px solid #333;padding:7px;font-size:12px}.billTable th{background:#f1f1f1;color:#111}.totals{width:320px;margin-left:auto;margin-top:12px}.totals td{border:1px solid #333;padding:8px}.bottom{text-align:center;margin-top:16px;font-weight:900}
+.modal{position:fixed;inset:0;background:#0f172acc;z-index:50;display:none;align-items:center;justify-content:center;padding:18px}.modal.open{display:flex}.modalBox{max-width:720px;width:100%;max-height:86vh;overflow:auto;background:#fff;border-radius:12px;padding:18px;animation:fadeSlideUp .3s ease}.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.picker button{background:#f8fafc;color:var(--ink);border:1px solid var(--line);text-align:left}
+.inf-badge{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#e0f2fe,#dbeafe);color:#1d4ed8;border:1px solid #93c5fd;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:900;letter-spacing:.5px;white-space:nowrap}.inf-badge .inf-sym{font-size:16px;line-height:1}.inf-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:5px 10px;border-radius:8px;border:1.5px solid var(--line);background:#f8fbff;font-size:12px;font-weight:800;color:var(--muted);transition:all .2s;white-space:nowrap}.inf-toggle:hover{border-color:#3b82f6;color:#1d4ed8;background:#eff6ff}.inf-toggle input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:#2563eb}.qty-cell{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.qty-cell input{max-width:90px}.inf-on .qty-cell input{opacity:.35;pointer-events:none}.inf-chip-picker{display:inline-block;background:#dbeafe;color:#1d4ed8;border-radius:12px;padding:2px 9px;font-size:11px;font-weight:900;border:1px solid #93c5fd}.inf-chip-prod{display:inline-block;background:#dbeafe;color:#1d4ed8;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:900;border:1px solid #93c5fd;margin-left:4px}
+.qr-live-wrap{display:flex;align-items:center;gap:18px;margin-top:14px;padding:13px 16px;background:linear-gradient(135deg,#f0fff8,#f0f9ff);border:1.5px solid #b7e9d4;border-radius:12px}.qr-live-wrap .qr-info{flex:1}.qr-live-wrap .qr-info .qr-label{font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:#0a6640;margin-bottom:3px;display:flex;align-items:center;gap:5px}.qr-live-wrap .qr-info .qr-label .dot{width:7px;height:7px;background:#1db980;border-radius:50%;animation:blinkDot 1.2s infinite}@keyframes blinkDot{0%,100%{opacity:1}50%{opacity:.25}}.qr-live-wrap .qr-info .qr-amount{font-size:22px;font-weight:900;color:#086035;font-family:sans-serif;margin:2px 0}.qr-live-wrap .qr-info .qr-sub{font-size:11px;color:#2d7a55;font-weight:700}.qr-box-outer{background:#fff;padding:7px;border-radius:10px;border:1.5px solid #cce8da;box-shadow:0 2px 10px #1db98022;flex-shrink:0}
+.inv-qr-section{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid #ddd}.inv-qr-section .qr-print-box{text-align:center}.inv-qr-section .qr-print-box .qr-print-label{font-size:10px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:#444;margin-bottom:5px}.inv-qr-section .qr-print-box .qr-print-amount{font-size:11px;color:#555;margin-top:4px;font-weight:700}.inv-qr-section .qr-print-holder{display:inline-block;background:#fff;padding:5px;border-radius:7px;border:1.5px solid #ddd}#liveQrPanel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px;box-shadow:0 4px 16px #0f172a14}
+
+.datetime-medium{display:flex;gap:20px;align-items:center;padding:16px 22px;background:linear-gradient(135deg,#f8fafc,#eef2ff);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;animation:fadeSlideUp .4s ease forwards}.datetime-medium .dt-date{font-size:20px;font-weight:800;color:var(--ink)}.datetime-medium .dt-day{font-size:17px;font-weight:700;color:var(--brand);padding:3px 12px;background:#eef2ff;border-radius:8px}.datetime-medium .dt-time{font-size:26px;font-weight:900;color:var(--ink);font-family:'Courier New',monospace;letter-spacing:1.5px;margin-left:auto}
+
+.dt-full-small{font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap;line-height:1.4;text-align:right;min-width:90px}.dt-full-small .dts-day{color:var(--brand)}
+
+.vehicle-chip{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:12px;padding:1px 8px;font-size:11px;font-weight:700;margin:1px 2px;white-space:nowrap}.vehicle-chip.generic{background:#f1f5f9;color:var(--muted);border-color:var(--line)}
+.vehicle-filter-info{margin-top:8px;padding:8px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12px;color:#92400e;font-weight:700;display:none}.vehicle-filter-info.active{display:flex;align-items:center;gap:8px}.vehicle-filter-info .vfi-icon{font-size:16px}
+
+.oil-reminder{margin-top:14px;padding:12px 16px;background:#fffbeb;border:2px dashed #f59e0b;border-radius:8px}.oil-reminder .rem-title{font-weight:900;color:#92400e;margin-bottom:6px;font-size:14px}.oil-reminder .rem-detail{color:#78350f;line-height:1.7;font-size:12px}.oil-reminder .rem-detail b{color:#92400e}.oil-reminder .rem-sub{color:#a16207;font-size:11px;margin-top:6px;border-top:1px dashed #fde68a;padding-top:6px}
+
+.rem-toggle-box{margin-top:10px; padding:10px; background:#f8fafc; border:1px solid var(--line); border-radius:8px; display:flex; align-items:center; gap:10px}
+.rem-toggle-box input[type=checkbox]{width:18px; height:18px; cursor:pointer; accent-color:var(--brand)}
+.rem-toggle-box label{margin:0; font-size:13px; font-weight:700; color:var(--ink); cursor:pointer}
+
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield;appearance:textfield}
+@page{size:A4;margin:10mm}@media print{body{background:#fff}.side,.top,.noPrint,.editor{display:none!important}.layout,.content,.billShell{display:block;padding:0;margin:0}#billPreview{box-shadow:none;border:0;min-height:auto;padding:0;font-family:sans-serif}.billTable th,.billTable td{padding:5px;font-size:11px}.meta{font-size:12px}.oil-reminder{border-width:1.5px}}
+@media(max-width:1024px){.billShell{grid-template-columns:1fr}.c2,.c3,.c4,.c5{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){.layout{grid-template-columns:1fr}.side{height:auto;position:relative;background:var(--sidebar-bg);padding:12px}.brand{margin-bottom:12px}.nav{display:flex;overflow-x:auto;gap:6px;padding-bottom:8px}.nav button{white-space:nowrap;font-size:13px;padding:8px 12px}.nav button:hover{transform:translateX(2px)}.content{padding:12px}.top{flex-direction:column;align-items:flex-start;gap:10px}.c2,.c3,.c4,.c5{grid-template-columns:1fr}.items input{font-size:16px}.datetime-medium{flex-wrap:wrap;gap:10px}.datetime-medium .dt-time{margin-left:0;font-size:20px}}
+@media(max-width:480px){.row{flex-direction:column;align-items:stretch}.row button{width:100%}.stat b{font-size:20px}.datetime-medium .dt-date{font-size:16px}.datetime-medium .dt-day{font-size:14px}.datetime-medium .dt-time{font-size:18px}}
+</style>
+</head>
+<body><div id="app"></div>
+<script>
+const SHOP_LOGO_URL = "https://z-cdn-media.chatglm.cn/files/bc219f83-fe08-429c-b6a5-7932e2f171f9.png?auth_key=1879525478-a9840f0746ef48e9b8ef7e16d642d4ab-0-caf86303db6578b060c53a097041d3a0";
+const K = "malarAutoGarage.v19", OLDK1 = "malarAutoGarage.v18", USERS = [["Admin","vijay","0432"],["Staff","Gowtham","7708"],["Staff","Naveen","1928"]];
+
+const EXAMPLE_PRODUCTS = [
+  {id:"prd_ex1",name:"Engine Oil 10W-30",partNo:"EO-301",qty:50,inf:false,price:350,vehicle:"Honda Activa, Honda Dio, TVS Jupiter"},
+  {id:"prd_ex2",name:"Engine Oil 10W-40",partNo:"EO-401",qty:30,inf:false,price:420,vehicle:"Honda Shine, Yamaha FZ, Bajaj Pulsar 150"},
+  {id:"prd_ex3",name:"Engine Oil 20W-50",partNo:"EO-501",qty:25,inf:false,price:480,vehicle:"Royal Enfield Classic 350, Bajaj Pulsar 150"},
+  {id:"prd_ex4",name:"Air Filter - Activa 6G",partNo:"AF-101",qty:20,inf:false,price:180,vehicle:"Honda Activa, Honda Dio"},
+  {id:"prd_ex5",name:"Air Filter - TVS Jupiter",partNo:"AF-102",qty:15,inf:false,price:165,vehicle:"TVS Jupiter"},
+  {id:"prd_ex6",name:"Air Filter - Classic 350",partNo:"AF-350",qty:12,inf:false,price:320,vehicle:"Royal Enfield Classic 350"},
+  {id:"prd_ex7",name:"Air Filter - Honda Shine",partNo:"AF-125",qty:14,inf:false,price:195,vehicle:"Honda Shine"},
+  {id:"prd_ex8",name:"Spark Plug - Standard",partNo:"SP-201",qty:40,inf:false,price:150,vehicle:"Honda Activa, TVS Jupiter, Honda Shine"},
+  {id:"prd_ex9",name:"Spark Plug - Iridium",partNo:"SP-301",qty:20,inf:false,price:450,vehicle:"Yamaha FZ, Royal Enfield Classic 350, Bajaj Pulsar 150"},
+  {id:"prd_ex10",name:"Drive Belt - Activa 6G",partNo:"DB-601",qty:15,inf:false,price:550,vehicle:"Honda Activa"},
+  {id:"prd_ex11",name:"Variator Roller 10g",partNo:"VR-101",qty:25,inf:false,price:280,vehicle:"Honda Activa, Honda Dio"},
+  {id:"prd_ex12",name:"Variator Roller 11g",partNo:"VR-102",qty:20,inf:false,price:290,vehicle:"TVS Jupiter"},
+  {id:"prd_ex13",name:"Brake Pads - Front",partNo:"BP-F01",qty:30,inf:false,price:220,vehicle:"Honda Activa, Honda Dio, TVS Jupiter"},
+  {id:"prd_ex14",name:"Brake Pads - Rear",partNo:"BP-R01",qty:30,inf:false,price:200,vehicle:"Honda Activa, TVS Jupiter, Honda Shine"},
+  {id:"prd_ex15",name:"Brake Shoes - Rear",partNo:"BS-R01",qty:25,inf:false,price:180,vehicle:"Honda Activa, TVS Jupiter"},
+  {id:"prd_ex16",name:"Chain Sprocket Kit - 428",partNo:"CS-428",qty:10,inf:false,price:850,vehicle:"Honda Shine, Yamaha FZ"},
+  {id:"prd_ex17",name:"Chain Sprocket Kit - 520",partNo:"CS-520",qty:8,inf:false,price:1200,vehicle:"Royal Enfield Classic 350, Bajaj Pulsar 150"},
+  {id:"prd_ex18",name:"Clutch Plate Set - Activa",partNo:"CP-101",qty:15,inf:false,price:380,vehicle:"Honda Activa, Honda Dio"},
+  {id:"prd_ex19",name:"Chain Lubricant Spray",partNo:"CL-101",qty:25,inf:false,price:280,vehicle:""},
+  {id:"prd_ex20",name:"Battery 12V 7Ah",partNo:"BT-701",qty:8,inf:false,price:1200,vehicle:"Honda Activa, Honda Dio, TVS Jupiter"},
+  {id:"prd_ex21",name:"Battery 12V 9Ah",partNo:"BT-901",qty:6,inf:false,price:1500,vehicle:"Honda Shine, Yamaha FZ"},
+  {id:"prd_ex22",name:"Battery 12V 14Ah",partNo:"BT-1401",qty:4,inf:false,price:2200,vehicle:"Royal Enfield Classic 350, Bajaj Pulsar 150"},
+  {id:"prd_ex23",name:"Tubeless Valve",partNo:"TV-101",qty:50,inf:false,price:30,vehicle:""},
+  {id:"prd_ex24",name:"Headlight Bulb H4 60/55W",partNo:"HL-401",qty:20,inf:false,price:180,vehicle:"Honda Shine, Yamaha FZ, Bajaj Pulsar 150"},
+  {id:"prd_ex25",name:"Headlight Bulb HS1 35/35W",partNo:"HL-301",qty:25,inf:false,price:120,vehicle:"Honda Activa, TVS Jupiter, Honda Dio"},
+  {id:"prd_ex26",name:"Side Stand - Activa 6G",partNo:"SS-601",qty:10,inf:false,price:350,vehicle:"Honda Activa"},
+  {id:"prd_ex27",name:"Carburetor Assembly - Activa",partNo:"CB-601",qty:5,inf:false,price:1800,vehicle:"Honda Activa"},
+  {id:"prd_ex28",name:"Throttle Cable",partNo:"TC-101",qty:20,inf:false,price:120,vehicle:"Honda Activa, Honda Shine, TVS Jupiter"},
+  {id:"prd_ex29",name:"Clutch Cable",partNo:"CC-101",qty:18,inf:false,price:110,vehicle:"Honda Shine, Yamaha FZ, Bajaj Pulsar 150"},
+  {id:"prd_ex30",name:"Fuel Filter",partNo:"FF-101",qty:35,inf:false,price:45,vehicle:""},
+  {id:"prd_ex31",name:"Disc Brake Oil DOT 3",partNo:"DBO-101",qty:15,inf:false,price:140,vehicle:"Honda Shine, Yamaha FZ, Royal Enfield Classic 350"},
+  {id:"prd_ex32",name:"Fork Oil 10W",partNo:"FO-101",qty:12,inf:false,price:200,vehicle:"Honda Activa, TVS Jupiter, Honda Shine"},
+  {id:"prd_ex33",name:"Indicator Assembly - Left",partNo:"IA-L01",qty:15,inf:false,price:160,vehicle:"Honda Activa, TVS Jupiter"},
+  {id:"prd_ex34",name:"Rear View Mirror - Pair",partNo:"RM-101",qty:20,inf:false,price:250,vehicle:""},
+  {id:"prd_ex35",name:"Seat Cover - Activa 6G",partNo:"SC-601",qty:10,inf:false,price:400,vehicle:"Honda Activa"}
+];
+
+const D = {session:null,currentView:"home",settings:{shopName:"Malar Auto Garage",slogan:"Best In Town #BLACKPERALRIDERS",gstNumber:"",phone:"",email:"",address:"",upiId:"",nextInvoice:1,gstPercent:0,oilServiceDays:90},products:EXAMPLE_PRODUCTS,customers:[],invoices:[],deletedInvoices:[],notes:""};
+
+let state = load(), editing = null, prodPick = {row:null,index:-1,list:[]}, custIndex = -1, clockInterval = null;
+
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function merge(a,b){let o=Array.isArray(a)?[...a]:{...a};Object.keys(b||{}).forEach(k=>o[k]=a[k]&&typeof a[k]=="object"&&!Array.isArray(a[k])?merge(a[k],b[k]):b[k]);return o}
+function load(){try{let raw=localStorage.getItem(K)||localStorage.getItem(OLDK1);let s=raw?merge(D,JSON.parse(raw)):clone(D);s.settings.logo="";s.products=(s.products||[]).map(p=>({id:p.id||id("prd"),name:p.name||"",partNo:p.partNo||"",qty:pos(p.qty),price:pos(p.price),inf:p.inf||false,vehicle:p.vehicle||""}));if(!s.settings.oilServiceDays)s.settings.oilServiceDays=90;return s}catch{return clone(D)}}
+function save(){localStorage.setItem(K,JSON.stringify(state))}
+function money(n){return"Rs. "+pos(n).toFixed(2)}
+function num(v){return Number(v||0)}
+function pos(v){return Math.max(0,Number(v||0))}
+function id(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+function val(i,v){let e=document.getElementById(i);if(e)e.value=v??""}
+function get(i){return document.getElementById(i)?.value||""}
+function invNum(v){let m=String(v||"").match(/\d+/);return m?Number(m[0]):0}
+function greet(){let h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":h<21?"Good evening":"Good night"}
+function title(v){return{home:"Home",billing:editing?"Edit Invoice":"New Bill",invoices:"All Invoices",products:"Products",customers:"Customers",payments:"Not Received Payments",recycle:"Recycle Bin",settings:"Settings"}[v]||"Home"}
+function toTitleCase(str){if(!str)return str;return str.replace(/\w\S*/g,function(txt){return txt.charAt(0).toUpperCase()+txt.substr(1).toLowerCase()})}
+
+function matchesVehicle(product, vehicleName) {
+  if (!vehicleName || !vehicleName.trim()) return true;
+  if (!product.vehicle || !product.vehicle.trim()) return true; // Generic parts always show
+  let vWords = vehicleName.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+  if (!vWords.length) return true;
+  let pVehicle = product.vehicle.toLowerCase();
+  return vWords.some(w => pVehicle.includes(w));
+}
+
+function vehicleChips(v){
+  if(!v||!v.trim()) return '<span class="vehicle-chip generic">All Vehicles</span>';
+  return v.split(',').map(s=>s.trim()).filter(Boolean).map(s=>`<span class="vehicle-chip">${esc(s)}</span>`).join('');
+}
+
+function vehicleChipsSmall(v){
+  if(!v||!v.trim()) return '<span class="vehicle-chip generic" style="font-size:10px;padding:0 6px">Generic</span>';
+  return v.split(',').map(s=>s.trim()).filter(Boolean).slice(0,2).map(s=>`<span class="vehicle-chip" style="font-size:10px;padding:0 6px">${esc(s)}</span>`).join('') + (v.split(',').filter(s=>s.trim()).length > 2 ? '<span style="font-size:10px;color:var(--muted)">+</span>' : '');
+}
+
+function startClock(){if(clockInterval)clearInterval(clockInterval);updateClock();clockInterval=setInterval(updateClock,1000)}
+function updateClock(){
+  let now=new Date();
+  let days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  let months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let dateStr=`${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  let dayStr=days[now.getDay()];
+  let timeStr=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+  document.querySelectorAll('.dt-date').forEach(e=>e.textContent=dateStr);
+  document.querySelectorAll('.dt-day').forEach(e=>e.textContent=dayStr);
+  document.querySelectorAll('.dt-time').forEach(e=>e.textContent=timeStr);
+  document.querySelectorAll('.dt-full-small').forEach(e=>e.innerHTML=`<span class="dts-date">${dateStr}</span><br><span class="dts-day">${dayStr}</span><br><span class="dts-time">${timeStr}</span>`);
+}
+
+function setView(v){state.currentView=v;save();location.hash=v;render()}
+window.onhashchange=()=>{let h=location.hash.slice(1);if(h){state.currentView=h;save();render()}};
+
+function render(){
+    cleanup();
+    if(!state.session) return loginView();
+    app.innerHTML=`<div class="layout"><aside class="side"><div class="brand"><div class="brandLogo"><img src="${SHOP_LOGO_URL}" alt="Malar Logo"></div><div><b>${esc(state.settings.shopName)}</b><span>${esc(state.settings.slogan)}</span></div></div><div class="nav">${["home|Home Dashboard","billing|New Bill","invoices|All Invoices","products|Products","customers|Customers","payments|Not Received","recycle|Recycle Bin","settings|Settings"].map(x=>{let[a,b]=x.split("|");return`<button class="${state.currentView==a?"active":""}" onclick="setView('${a}')">${b}</button>`}).join("")}<button onclick="logout()">Logout</button></div></aside><main class="content"><div class="top"><div><h2>${title(state.currentView)}</h2><div class="greet">${greet()}, ${esc(state.session.username)}</div></div><div class="right" style="display:flex;align-items:center;gap:14px"><div class="dt-full-small"></div><button class="dark noPrint" onclick="setView('billing')">Create Bill</button></div></div>${home()}${billing()}${invoices()}${products()}${customers()}${payments()}${recycle()}${settings()}</main></div>${productModal()}`;
+    startClock();
+    if(state.currentView=="billing"){if(!editing)setTimeout(newBill,0);else setTimeout(preview,0)}
+}
+
+function loginView(){app.innerHTML=`<section class="login"><div class="logo"><img src="${SHOP_LOGO_URL}" alt="Malar Logo"></div><h1>${esc(state.settings.shopName)}</h1><p>${esc(state.settings.slogan)}</p><div class="grid"><label>Admin / Staff ID<input id="lu" autocomplete="username"></label><label>Password<input id="lp" type="password" onkeydown="if(event.key==='Enter')login()"></label><button onclick="login()">Login</button></div></section>`}
+function login(){let u=get("lu").trim(),p=get("lp").trim(),x=USERS.find(a=>a[1].toLowerCase()==u.toLowerCase()&&a[2]==p);if(!x)return alert("Wrong ID or password.");state.session={role:x[0],username:x[1],at:new Date().toISOString()};save();render()}
+function logout(){state.session=null;save();render()}
+
+function home(){
+    let inv=state.invoices,due=inv.filter(i=>pos(i.balance)>0),today=new Date().toDateString(),todayTotal=inv.filter(i=>new Date(i.date).toDateString()==today).reduce((s,i)=>s+pos(i.grandTotal),0),recent=[...inv].sort((a,b)=>invNum(b.invoiceNo)-invNum(a.invoiceNo)).slice(0,5);
+    let thisMonth=new Date().getMonth(),thisYear=new Date().getFullYear(),monthlySales=inv.filter(i=>{let d=new Date(i.date);return d.getMonth()===thisMonth&&d.getFullYear()===thisYear}).reduce((s,i)=>s+pos(i.grandTotal),0);
+    let productSales={};inv.forEach(i=>i.items.forEach(it=>{if(!it.name)return;productSales[it.name]=(productSales[it.name]||0)+it.qty}));let topProducts=Object.entries(productSales).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    return`<section class="view ${state.currentView=="home"?"active":""}"><div class="datetime-medium"><span class="dt-date"></span><span class="dt-day"></span><span class="dt-time"></span></div><div class="grid c4"><div class="panel stat"><span>Total Invoices</span><b>${inv.length}</b></div><div class="panel stat"><span>Today Sales</span><b>${money(todayTotal)}</b></div><div class="panel stat"><span>Products</span><b>${state.products.length}</b></div><div class="panel stat"><span>Pending Amount</span><b class="due">${money(due.reduce((s,i)=>s+pos(i.balance),0))}</b></div></div><div class="grid c2" style="margin-top:14px"><div class="panel"><h3>Notes</h3><textarea rows="3" placeholder="EB bills, reminders, parts to buy..." oninput="state.notes=this.value;save()">${esc(state.notes)}</textarea></div><div class="panel"><h3>Recent Bills</h3><div style="overflow-x:auto"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Total</th><th>Balance</th><th></th></tr></thead><tbody>${recent.map(i=>`<tr><td>${esc(i.invoiceNo)}</td><td>${esc(i.customer.name)}</td><td>${money(i.grandTotal)}</td><td class="${pos(i.balance)>0?"due":"paid"}">${money(i.balance)}</td><td><button class="light" onclick="editInvoice('${i.id}')">Open</button></td></tr>`).join("")||`<tr><td colspan="5" class="muted">Empty table.</td></tr>`}</tbody></table></div></div></div><div class="grid c2" style="margin-top:14px"><div class="panel stat"><span>This Month's Sales</span><b>${money(monthlySales)}</b></div><div class="panel"><h3>Top Products</h3><table><thead><tr><th>Product</th><th>Sold</th></tr></thead><tbody>${topProducts.map(p=>`<tr><td>${esc(p[0])}</td><td>${p[1]}</td></tr>`).join("")||`<tr><td colspan="2" class="muted">No data</td></tr>`}</tbody></table></div></div></section>`;
+}
+
+function billing(){return`<section class="view ${state.currentView=="billing"?"active":""}"><div class="billShell"><div class="panel editor noPrint"><div class="row"><button onclick="newBill()">New Empty Bill</button><button class="dark" onclick="saveInvoice()">Save Bill</button><button class="warn" onclick="window.print()">Print / Save PDF</button><button class="light" onclick="downloadPdf()">Download PDF</button><button class="light" onclick="sendWhatsApp()">WhatsApp</button></div><hr><div class="grid c4"><label>Invoice Number<input id="invoiceNo" min="0" oninput="preview()"></label><label>Date<input id="invoiceDate" type="date" onchange="preview()"></label><label>Vehicle Name<input id="vehicleName" placeholder="e.g. HONDA ACTIVA" oninput="this.value=this.value.toUpperCase();preview();updateVehicleFilter()"></label><label>Vehicle Number<input id="vehicleNo" placeholder="TN 00 AB 0000" oninput="this.value=this.value.toUpperCase();preview()"></label></div><div class="rem-toggle-box"><input type="checkbox" id="showOilReminder" onchange="preview()"><label for="showOilReminder">Include Next Oil Service Reminder on Bill</label></div><h3>Customer Details</h3><div class="grid c2"><label class="suggestWrap">Customer Name<input id="customerName" placeholder="Walk in customer" autocomplete="off" oninput="showCustomers()" onfocus="showCustomers(true)" onkeydown="customerKey(event)" onblur="this.value=toTitleCase(this.value);setTimeout(hideCustomers,180)"><div id="custBox" class="suggest hidden"></div></label><label>Phone<input id="customerPhone" oninput="preview()"></label><label>Email<input id="customerEmail" oninput="preview()"></label><label>GST Number<input id="customerGst" oninput="preview()"></label></div><details style="margin-top:10px"><summary><b>Optional address</b></summary><textarea id="customerAddress" rows="2" oninput="preview()"></textarea></details><h3>Products / Custom Items</h3><div class="row"><button class="light" onclick="addRow()">Add Row</button><button class="light" onclick="openPicker()">Show All Products</button></div><div id="vehicleFilter" class="vehicle-filter-info"><span class="vfi-icon">🔍</span><span id="vehicleFilterText"></span></div><div style="overflow-x:visible;margin-top:10px"><table class="items"><thead><tr><th style="width:36px">S.No</th><th>Part No</th><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th style="width:40px"></th></tr></thead><tbody id="items"></tbody></table></div><h3>Payment</h3><div class="grid c3"><label>GST %<input id="gstPercent" type="number" min="0" step="0.01" value="0" oninput="noMinus(this);preview()"></label><label>Advance Payment<input id="advancePaid" type="number" min="0" step="1" oninput="noMinus(this);preview()"></label><label>Status<select id="paymentStatus" onchange="preview()"><option>Not Received</option><option>Received</option></select></label></div><div id="liveQrPanel" class="noPrint"><div class="qr-live-wrap"><div class="qr-box-outer" id="liveQrBox"></div><div class="qr-info"><div class="qr-label"><span class="dot"></span>Live Payment QR</div><div class="qr-amount" id="liveQrAmt">₹ 0.00</div><div class="qr-sub" id="liveQrSub">Scan to pay balance</div></div></div></div></div><div id="billPreview"></div></div></section>`}
+
+function noMinus(e){if(num(e.value)<0)e.value=0}
+function newBill(){editing=null;val("invoiceNo",state.settings.nextInvoice);val("invoiceDate",new Date().toISOString().slice(0,10));["vehicleNo","vehicleName","customerName","customerPhone","customerEmail","customerGst","customerAddress","advancePaid"].forEach(x=>val(x,""));val("gstPercent",state.settings.gstPercent||0);val("paymentStatus","Not Received");let cb=document.getElementById("showOilReminder");if(cb)cb.checked=false;let b=document.getElementById("items");if(b){b.innerHTML="";addRow()}preview();updateVehicleFilter()}
+
+function addRow(item={}){
+    let b=document.getElementById("items");if(!b)return;let tr=document.createElement("tr");tr.style.animation="fadeIn .3s ease";
+    tr.innerHTML=`<td class="sno" style="text-align:center; font-weight:700; color:var(--muted)"></td><td><input class="partNo" placeholder="P/N" value="${esc(item.partNo||"")}" oninput="handlePartNoInput(this)" style="min-width:70px"></td><td class="suggestWrap"><input class="itemName" placeholder="Item name" value="${esc(item.name||"")}" autocomplete="off" oninput="showProducts(this)" onfocus="showProducts(this)" onkeydown="productKey(event,this)" onblur="this.value=toTitleCase(this.value);setTimeout(hideProducts,180)"><div class="suggest hidden"></div></td><td><input class="qty" type="number" min="0" step="1" value="${esc(item.qty??"")}" oninput="noMinus(this);preview()" onkeydown="itemEnter(event)"></td><td><input class="price" type="number" min="0" step="1" value="${esc(item.price??"")}" oninput="noMinus(this);preview()" onkeydown="itemEnter(event)"></td><td class="line">${money(0)}</td><td><button class="danger" onclick="removeRow(this)" title="Remove row" style="padding:6px 10px;font-size:16px;line-height:1">×</button></td>`;
+    b.appendChild(tr);preview();return tr;
+}
+
+function removeRow(btn){let tr=btn.closest('tr');tr.remove();preview();}
+
+function handlePartNoInput(inp){autoFillByPartNo(inp);preview();}
+function autoFillByPartNo(inp){let val=inp.value.trim().toLowerCase();let row=inp.closest('tr');if(!val)return;let p=state.products.find(x=>x.partNo&&x.partNo.toLowerCase()===val);if(p){row.querySelector('.itemName').value=p.name;row.querySelector('.price').value=pos(p.price)||"";if(!row.querySelector('.qty').value)row.querySelector('.qty').value=1}else{row.querySelector('.itemName').value="";row.querySelector('.price').value=""}}
+function itemEnter(e){if(e.key=="Enter"){e.preventDefault();addRow();[...document.querySelectorAll("#items tr")].at(-1).querySelector(".itemName").focus()}}
+
+function updateVehicleFilter(){
+  let v=(document.getElementById("vehicleName")?.value||"").trim();
+  let el=document.getElementById("vehicleFilter");
+  let txt=document.getElementById("vehicleFilterText");
+  if(el&&txt){
+    if(v){
+      let matched=state.products.filter(p=>matchesVehicle(p,v));
+      let exactMatch=matched.filter(p=>p.vehicle&&p.vehicle.trim());
+      txt.innerHTML=`Showing <b>${exactMatch.length}</b> parts matching <b>${esc(v)}</b>${matched.length>exactMatch.length?` + <b>${matched.length-exactMatch.length}</b> generic parts`:``} — click item name to see them`;
+      el.classList.add("active");
+    }else{el.classList.remove("active");}
+  }
+}
+
+// STRICT VEHICLE FILTERING IMPLEMENTED HERE
+function showProducts(inp){
+  let q=inp.value.toLowerCase();
+  let vehicleName=(document.getElementById("vehicleName")?.value||"").trim();
+  let filtered=state.products;
+  
+  // Filter by search text
+  if(q) filtered=filtered.filter(p=>p.name.toLowerCase().includes(q));
+  
+  // Strictly filter by vehicle name if provided
+  if(vehicleName){
+    let vehicleFiltered=filtered.filter(p=>matchesVehicle(p,vehicleName));
+    if(vehicleFiltered.length>0) filtered=vehicleFiltered; // Only apply if matches are found, else fallback to text search results
+  }
+  
+  let list=filtered.slice(0,40);
+  let box=inp.parentElement.querySelector(".suggest"),r=inp.getBoundingClientRect();
+  prodPick={row:inp.closest("tr"),index:-1,list};
+  box.style.left=r.left+"px";box.style.top=(r.bottom+5)+"px";box.style.width=Math.max(r.width,310)+"px";
+  box.innerHTML=list.map((p,i)=>{
+    let vNote=p.vehicle?`<br><span style="font-size:10px;color:#92400e">For: ${esc(p.vehicle)}</span>`:'<br><span style="font-size:10px;color:var(--muted)">Generic part</span>';
+    return`<button data-i="${i}" onmousedown="selectProduct(this)">${esc(p.name)} <span class="muted">- ${money(p.price)}</span> ${p.inf?`<span class="inf-chip-prod">∞</span>`:`<span class="muted">| Qty ${p.qty||0}</span>`}${vNote}</button>`
+  }).join("")||`<button>No matching parts found.</button>`;
+  box.classList.remove("hidden")
+}
+
+function hideProducts(){document.querySelectorAll(".items .suggest").forEach(x=>x.classList.add("hidden"))}
+function productKey(e,inp){let box=inp.parentElement.querySelector(".suggest"),btn=[...box.querySelectorAll("button[data-i]")];if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();if(!btn.length)return;prodPick.index+=e.key=="ArrowDown"?1:-1;if(prodPick.index<0)prodPick.index=btn.length-1;if(prodPick.index>=btn.length)prodPick.index=0;btn.forEach(b=>b.classList.remove("active"));btn[prodPick.index].classList.add("active")}if(e.key=="Enter"){e.preventDefault();if(btn.length&&prodPick.index>=0)selectProduct(btn[prodPick.index]);else addRow()}}
+function selectProduct(btn){let p=prodPick.list[+btn.dataset.i];if(!p)return;prodPick.row.querySelector(".partNo").value=p.partNo||"";prodPick.row.querySelector(".itemName").value=p.name;prodPick.row.querySelector(".price").value=pos(p.price)||"";if(!prodPick.row.querySelector(".qty").value)prodPick.row.querySelector(".qty").value=1;hideProducts();preview()}
+
+function showCustomers(all=false){let inp=document.getElementById("customerName"),q=inp.value.toLowerCase(),list=state.customers.filter(c=>all||!q||c.name.toLowerCase().includes(q)).slice(0,30),box=document.getElementById("custBox");custIndex=-1;box.dataset.list=JSON.stringify(list);box.innerHTML=list.map((c,i)=>`<button data-i="${i}" onmousedown="selectCustomer(${i})">${esc(c.name)} <span class="muted">${esc(c.phone||"")}</span></button>`).join("")||`<button>New customer will be saved.</button>`;box.classList.remove("hidden")}
+function hideCustomers(){document.getElementById("custBox")?.classList.add("hidden")}
+function customerKey(e){let btn=[...document.querySelectorAll("#custBox button[data-i]")];if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();if(!btn.length)return;custIndex+=e.key=="ArrowDown"?1:-1;if(custIndex<0)custIndex=btn.length-1;if(custIndex>=btn.length)custIndex=0;btn.forEach(b=>b.classList.remove("active"));btn[custIndex].classList.add("active")}if(e.key=="Enter"&&btn.length&&custIndex>=0){e.preventDefault();selectCustomer(custIndex)}}
+function selectCustomer(i){let c=JSON.parse(document.getElementById("custBox").dataset.list||"[]")[i];if(!c)return;val("customerName",c.name);val("customerPhone",c.phone);val("customerEmail",c.email);val("customerGst",c.gst);val("customerAddress",c.address);hideCustomers();preview()}
+
+function collect(){let items=[...document.querySelectorAll("#items tr")].map(r=>({partNo:r.querySelector(".partNo")?.value.trim()||"",name:r.querySelector(".itemName").value.trim(),qty:pos(r.querySelector(".qty").value),price:pos(r.querySelector(".price").value)})).filter(i=>i.name&&i.qty>0),subtotal=items.reduce((s,i)=>s+i.qty*i.price,0),gstPercent=pos(get("gstPercent")),gstAmount=subtotal*gstPercent/100,grandTotal=subtotal+gstAmount,advance=pos(get("advancePaid")),balance=Math.max(0,grandTotal-advance);return{id:editing||id("inv"),invoiceNo:get("invoiceNo").trim()||String(state.settings.nextInvoice),date:get("invoiceDate")||new Date().toISOString().slice(0,10),vehicleNo:get("vehicleNo").trim().toUpperCase(),vehicleName:get("vehicleName").trim().toUpperCase(),customer:{name:toTitleCase(get("customerName").trim())||"Walk in customer",phone:get("customerPhone").trim(),email:get("customerEmail").trim(),gst:get("customerGst").trim().toUpperCase(),address:get("customerAddress").trim()},items,subtotal,gstPercent,gstAmount,grandTotal,advance,balance,status:balance<=0||get("paymentStatus")=="Received"?"Received":"Not Received",showReminder:document.getElementById("showOilReminder")?.checked||false,updatedAt:new Date().toISOString()}}
+function preview(){let p=document.getElementById("billPreview");if(!p)return;document.querySelectorAll("#items tr").forEach((r,idx)=>{r.querySelector(".sno").textContent=idx+1;r.querySelector(".line").textContent=money(pos(r.querySelector(".qty").value)*pos(r.querySelector(".price").value))});let b=collect();p.innerHTML=invoiceHtml(b);generateQR(b)}
+
+function invoiceHtml(b){
+  let gstRow=b.gstPercent>0?`<tr><td>GST (${b.gstPercent}%)</td><td>${money(b.gstAmount)}</td></tr>`:"";
+  let payAmt=b.balance>0?b.balance:b.grandTotal;
+  let payLabel=b.balance>0?`Balance Due: ${money(b.balance)}`:`Total: ${money(b.grandTotal)}`;
+  let reminderHtml="";
+  if(b.showReminder && b.vehicleName){
+    let serviceDays=state.settings.oilServiceDays||90;
+    let nextDate=new Date(b.date);nextDate.setDate(nextDate.getDate()+serviceDays);
+    let nextDateStr=nextDate.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    reminderHtml=`<div class="oil-reminder"><div class="rem-title">&#128276; Next Oil Service Reminder</div><div class="rem-detail">Vehicle: <b>${esc(b.vehicleName)}</b>${b.vehicleNo?` (${esc(b.vehicleNo)})`:""}<br>Next Service Due: <b>${nextDateStr}</b></div><div class="rem-sub">Recommended every ${serviceDays} days or 3,000 km, whichever comes first</div></div>`;
+  }
+  return`<div class="invHead"><div class="invTitle"><h1>${esc(state.settings.shopName)}</h1><p>${esc(state.settings.address||"")}</p><p>Phone: ${esc(state.settings.phone||"-")} | Email: ${esc(state.settings.email||"-")}</p><p>Shop GST No: ${esc(state.settings.gstNumber||"-")}</p></div></div><div class="meta"><table class="detailTable"><tr><td>Customer</td><td>${esc(b.customer.name)}</td></tr><tr><td>Phone</td><td>${esc(b.customer.phone||"-")}</td></tr><tr><td>Vehicle</td><td>${esc(b.vehicleName||"-")}<br><small style="color:#555">${esc(b.vehicleNo||"-")}</small></td></tr>${b.customer.address?`<tr><td>Address</td><td>${esc(b.customer.address)}</td></tr>`:""}</table><table class="detailTable"><tr><td>Invoice No</td><td>${esc(b.invoiceNo)}</td></tr><tr><td>Date</td><td>${esc(b.date)}</td></tr><tr><td>Status</td><td>${esc(b.status)}</td></tr></table></div><div class="billSectionTitle">Products</div><table class="billTable"><thead><tr><th style="width:40px">S.No</th><th>Product Name</th><th style="width:70px">Qty</th><th style="width:90px">Price</th><th style="width:110px">Amount</th></tr></thead><tbody>${b.items.map((i,n)=>`<tr><td>${n+1}</td><td>${esc(i.name)}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.qty*i.price)}</td></tr>`).join("")||`<tr><td colspan="5">No selected products.</td></tr>`}</tbody></table><table class="totals">${gstRow}<tr><td><b>Total</b></td><td><b>${money(b.grandTotal)}</b></td></tr><tr><td>Advance Payment</td><td>${money(b.advance)}</td></tr><tr><td><b>Balance Amount</b></td><td><b class="${b.balance>0?"due":"paid"}">${money(b.balance)}</b></td></tr></table><div class="inv-qr-section"><div style="font-size:12px;color:#555"><b>${esc(state.settings.slogan)}</b></div><div class="qr-print-box"><div class="qr-print-label">Payment</div><div class="qr-print-holder" id="invQrHolder"></div><div class="qr-print-amount">${payLabel}</div></div></div>${reminderHtml}`}
+
+function saveInvoice(){let b=collect();if(!b.items.length)return alert("Add at least one selected product or custom item.");let idx=state.invoices.findIndex(i=>i.id==b.id),isNew=idx<0;b.createdAt=idx>=0?state.invoices[idx].createdAt:new Date().toISOString();idx>=0?state.invoices[idx]=b:state.invoices.push(b);upsertCustomer(b.customer);b.items.forEach(it=>upsertProduct(it,isNew));let n=invNum(b.invoiceNo);if(!editing&&n>=state.settings.nextInvoice)state.settings.nextInvoice=n+1;editing=null;save();render();setTimeout(newBill,0);alert(`Bill ${b.invoiceNo} saved. Next invoice is ready.`)}
+
+let _qrTimer=null,_lastQrVal="";
+function generateQR(b){clearTimeout(_qrTimer);_qrTimer=setTimeout(()=>_doQR(b),350)}
+function _doQR(b){let payAmt=b.balance>0?b.balance:b.grandTotal;let upi=state.settings.upiId||"";let qrText=upi?`upi://pay?pa=${encodeURIComponent(upi)}&am=${parseFloat(payAmt).toFixed(2)}&tn=${encodeURIComponent("Invoice "+b.invoiceNo)}&cu=INR`:`Payment: Rs.${parseFloat(payAmt).toFixed(2)} | Invoice: ${b.invoiceNo} | ${state.settings.shopName||"Malar Auto Garage"}`;let liveBox=document.getElementById("liveQrBox"),liveAmt=document.getElementById("liveQrAmt"),liveSub=document.getElementById("liveQrSub");if(liveBox&&liveAmt&&liveSub){liveAmt.textContent=money(payAmt);liveSub.textContent=b.balance>0?`Balance Due — ${money(b.advance)} advance paid`:"Full amount — No balance";if(qrText!==_lastQrVal){_lastQrVal=qrText;liveBox.innerHTML="";if(window.QRCode){try{new QRCode(liveBox,{text:qrText,width:110,height:110,colorDark:"#4338ca",colorLight:"#ffffff"});}catch(e){liveBox.innerHTML=`<div style="width:110px;height:110px;background:#eef2ff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#4338ca;text-align:center;padding:8px;font-weight:700">${money(payAmt)}</div>`;}}}}let invBox=document.getElementById("invQrHolder");if(invBox){invBox.innerHTML="";if(window.QRCode){try{new QRCode(invBox,{text:qrText,width:80,height:80,colorDark:"#1e293b",colorLight:"#ffffff"});}catch(e){}}}}
+
+function upsertCustomer(c){if(!c.name||c.name=="Walk in customer")return;let i=state.customers.findIndex(x=>x.name.toLowerCase()==c.name.toLowerCase()),d={id:i>=0?state.customers[i].id:id("cus"),...c,updatedAt:new Date().toISOString()};i>=0?state.customers[i]=d:state.customers.push(d)}
+function upsertProduct(it,isNewSale=false){let i=state.products.findIndex(p=>p.name.toLowerCase()==it.name.toLowerCase());if(i>=0){state.products[i].partNo=it.partNo||state.products[i].partNo;state.products[i].price=pos(it.price);if(isNewSale&&!state.products[i].inf)state.products[i].qty=Math.max(0,pos(state.products[i].qty)-pos(it.qty));state.products[i].updatedAt=new Date().toISOString()}else state.products.push({id:id("prd"),name:it.name,partNo:it.partNo||"",qty:0,inf:false,price:pos(it.price),vehicle:"",updatedAt:new Date().toISOString()})}
+function editInvoice(i){let b=state.invoices.find(x=>x.id==i);if(!b)return;editing=i;state.currentView="billing";save();render();setTimeout(()=>{val("invoiceNo",b.invoiceNo);val("invoiceDate",b.date);val("vehicleName",b.vehicleName||"");val("vehicleNo",b.vehicleNo);val("customerName",b.customer.name);val("customerPhone",b.customer.phone);val("customerEmail",b.customer.email);val("customerGst",b.customer.gst);val("customerAddress",b.customer.address);val("gstPercent",b.gstPercent??0);val("advancePaid",b.advance);val("paymentStatus",b.status);let remCb=document.getElementById("showOilReminder");if(remCb)remCb.checked=b.showReminder||false;let itemsBody=document.getElementById("items");if(itemsBody)itemsBody.innerHTML="";b.items.forEach(item=>addRow(item));if(!b.items.length)addRow();preview();updateVehicleFilter()},0)}
+
+function invoices(){let list=[...state.invoices].sort((a,b)=>invNum(b.invoiceNo)-invNum(a.invoiceNo));return`<section class="view ${state.currentView=="invoices"?"active":""}"><div class="panel"><input id="invoiceSearch" placeholder="Search invoice number, customer, phone, vehicle..." oninput="filterInv()"><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Total</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead><tbody id="invRows">${invRows(list)}</tbody></table></div></div></section>`}
+function invRows(list){return list.map(i=>`<tr><td>${esc(i.invoiceNo)}</td><td>${esc(i.date)}</td><td>${esc(i.customer.name)}</td><td>${money(i.grandTotal)}</td><td class="${pos(i.balance)>0?"due":"paid"}">${money(i.balance)}</td><td><button class="status-btn ${i.status==='Received'?'status-received':'status-not-received'}" onclick="toggleInvStatus('${i.id}')">${i.status}</button></td><td><button class="light" onclick="editInvoice('${i.id}')">Edit</button> <button class="danger" onclick="delInv('${i.id}')">Delete</button></td></tr>`).join("")||`<tr><td colspan="7" class="muted">Empty invoice table.</td></tr>`}
+function filterInv(){let q=get("invoiceSearch").toLowerCase(),list=state.invoices.filter(i=>JSON.stringify(i).toLowerCase().includes(q)).sort((a,b)=>invNum(b.invoiceNo)-invNum(a.invoiceNo));document.getElementById("invRows").innerHTML=invRows(list)}
+function toggleInvStatus(id){let x=state.invoices.find(a=>a.id==id);if(!x)return;if(x.status==="Received"){x.status="Not Received";x.balance=x.grandTotal;x.advance=0}else{x.status="Received";x.balance=0;x.advance=x.grandTotal}save();render()}
+function delInv(i){let b=state.invoices.find(x=>x.id==i);if(!b||!confirm(`Delete invoice ${b.invoiceNo}? It will stay in recycle bin for 30 days.`))return;state.invoices=state.invoices.filter(x=>x.id!=i);state.deletedInvoices.unshift({...b,deletedAt:new Date().toISOString()});save();render()}
+
+function products(){return`<section class="view ${state.currentView=="products"?"active":""}"><div class="panel"><div class="grid c5"><label>Part No<input id="prodPartNo" placeholder="Optional"></label><label>Name<input id="prodName" onblur="this.value=toTitleCase(this.value)"></label><label>Vehicle Tags<input id="prodVehicle" placeholder="e.g. Honda Activa, TVS Jupiter" onblur="this.value=this.value.split(',').map(v=>toTitleCase(v.trim())).filter(Boolean).join(', ')"></label><label>Quantity<div class="qty-cell" id="prodQtyCell"><input id="prodQty" type="number" min="0" step="1" placeholder="0"><label class="inf-toggle" style="width:auto;margin:0" title="Enable Infinite Stock"><input type="checkbox" id="prodInf" onchange="toggleAddInf(this)"> ∞ Infinite</label></div></label><label>Price<input id="prodPrice" type="number" min="0" step="1"></label></div><div class="row" style="margin-top:10px"><button onclick="saveProduct()">Add Product</button><label style="max-width:360px">Bulk upload Excel / CSV<input type="file" accept=".xlsx,.xls,.csv" onchange="importProducts(this.files[0])"></label></div><p class="small muted">Excel columns: Part Number, Product, Vehicle, Price, Quantity. Leave Vehicle blank for generic parts.</p><div style="overflow-x:auto;margin-top:4px"><table><thead><tr><th>Part No</th><th>Name</th><th>Vehicle Tags</th><th>Stock / Qty</th><th>Price</th><th></th></tr></thead><tbody>${state.products.map(p=>`<tr class="${p.inf?"inf-on":""}"><td><input value="${esc(p.partNo)}" onchange="updProduct('${p.id}','partNo',this.value)" style="min-width:70px"></td><td><input value="${esc(p.name)}" onchange="updProduct('${p.id}','name',toTitleCase(this.value))"></td><td><div style="display:flex;flex-direction:column;gap:4px"><input value="${esc(p.vehicle||"")}" placeholder="e.g. Honda Activa, TVS Jupiter" onchange="updProduct('${p.id}','vehicle',this.value)" style="font-size:12px"><div>${vehicleChips(p.vehicle)}</div></div></td><td><div class="qty-cell">${p.inf?`<span class="inf-badge"><span class="inf-sym">∞</span> Infinite</span>`:`<input type="number" min="0" step="1" value="${esc(p.qty)}" onchange="updProduct('${p.id}','qty',this.value)">`}<label class="inf-toggle" style="width:auto;margin:0" title="${p.inf?"Remove Infinite":"Mark as Infinite Stock"}"><input type="checkbox" ${p.inf?"checked":""} onchange="toggleInf('${p.id}',this.checked)"> ∞</label></div></td><td><input type="number" min="0" step="1" value="${esc(p.price)}" onchange="updProduct('${p.id}','price',this.value)" style="max-width:90px"></td><td><button class="danger" onclick="removeProduct('${p.id}')">Delete</button></td></tr>`).join("")||`<tr><td colspan="6" class="muted">Empty products table.</td></tr>`}</tbody></table></div></div></section>`}
+function saveProduct(){let name=toTitleCase(get("prodName").trim());if(!name)return alert("Enter product name.");let inf=document.getElementById("prodInf")?.checked||false;let vehicle=get("prodVehicle").trim().split(',').map(v=>toTitleCase(v.trim())).filter(Boolean).join(', ');let p={id:id("prd"),partNo:get("prodPartNo").trim(),name,qty:inf?0:pos(get("prodQty")),inf:inf,price:pos(get("prodPrice")),vehicle:vehicle,updatedAt:new Date().toISOString()},i=state.products.findIndex(x=>x.name.toLowerCase()==name.toLowerCase());i>=0?state.products[i]={...state.products[i],...p,id:state.products[i].id}:state.products.push(p);save();render()}
+function toggleAddInf(cb){let qi=document.getElementById("prodQty");if(qi){qi.disabled=cb.checked;qi.style.opacity=cb.checked?"0.35":"1";if(cb.checked)qi.value=""}}
+function toggleInf(pid,makeInf){let p=state.products.find(x=>x.id==pid);if(!p)return;p.inf=makeInf;if(makeInf)p.qty=0;p.updatedAt=new Date().toISOString();save();render()}
+function updProduct(idv,f,v){let p=state.products.find(x=>x.id==idv);if(!p)return;p[f]=f=="name"||f=="partNo"||f=="vehicle"?v:pos(v);p.updatedAt=new Date().toISOString();save()}
+function removeProduct(i){if(confirm("Delete this product?")){state.products=state.products.filter(p=>p.id!=i);save();render()}}
+function importProducts(file){if(!file)return;let r=new FileReader();r.onload=e=>{let rows=[];if(file.name.toLowerCase().endsWith(".csv")||!window.XLSX)rows=csv(e.target.result);else{let wb=XLSX.read(e.target.result,{type:"binary"});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]])}rows.forEach(x=>{let name=toTitleCase(String(x.name||x.Name||x.product||x.Product||"").trim());if(!name)return;let partNo=String(x.partNo||x.part_no||x.PartNo||x.part_number||x["Part Number"]||"").trim();let vehicle=String(x.vehicle||x.Vehicle||x.vehicles||x.Vehicles||x["Vehicle Tags"]||x["Vehicle Tag"]||"").trim();let rawQty=String(x.quantity??x.qty??x.Quantity??x.Qty??x["Stock / Qty"]??"0").trim().toLowerCase();let isInf=rawQty==="∞"||rawQty==="inf"||rawQty==="infinity"||rawQty==="infinite"||rawQty==="unlimited";let p={id:id("prd"),partNo,name,qty:isInf?0:pos(rawQty),inf:isInf,price:pos(x.price||x.Price||x.rate||x.Rate),vehicle:vehicle,updatedAt:new Date().toISOString()},i=state.products.findIndex(y=>y.name.toLowerCase()==name.toLowerCase());i>=0?state.products[i]={...state.products[i],...p,id:state.products[i].id}:state.products.push(p)});save();render();alert("Products uploaded successfully.");};file.name.toLowerCase().endsWith(".csv")||!window.XLSX?r.readAsText(file):r.readAsBinaryString(file)}
+function csv(t){let l=t.split(/\r?\n/).filter(Boolean),h=l.shift().split(",").map(x=>x.trim());return l.map(x=>Object.fromEntries(h.map((k,i)=>[k,x.split(",")[i]])))}
+
+function customers(){return`<section class="view ${state.currentView=="customers"?"active":""}"><div class="panel"><div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>GST</th><th>Address</th><th></th></tr></thead><tbody>${state.customers.map(c=>`<tr><td><input value="${esc(c.name)}" onchange="updCustomer('${c.id}','name',toTitleCase(this.value))"></td><td><input value="${esc(c.phone)}" onchange="updCustomer('${c.id}','phone',this.value)"></td><td><input value="${esc(c.email)}" onchange="updCustomer('${c.id}','email',this.value)"></td><td><input value="${esc(c.gst)}" onchange="updCustomer('${c.id}','gst',this.value.toUpperCase())"></td><td><input value="${esc(c.address)}" onchange="updCustomer('${c.id}','address',this.value)"></td><td><button class="danger" onclick="delCustomer('${c.id}')">Delete</button></td></tr>`).join("")||`<tr><td colspan="6" class="muted">Customers save automatically when billing.</td></tr>`}</tbody></table></div></div></section>`}
+function updCustomer(i,f,v){let c=state.customers.find(x=>x.id==i);if(c){c[f]=v;save()}}
+function delCustomer(i){if(confirm("Delete this customer?")){state.customers=state.customers.filter(c=>c.id!=i);save();render()}}
+
+function payments(){let due=state.invoices.filter(i=>pos(i.balance)>0);return`<section class="view ${state.currentView=="payments"?"active":""}"><div class="panel"><div style="overflow-x:auto"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Grand Total</th><th>Paid So Far</th><th>Balance</th><th>Receive Amount</th><th>Actions</th></tr></thead><tbody>${due.map(i=>`<tr><td>${esc(i.invoiceNo)}</td><td>${esc(i.customer.name)}</td><td>${money(i.grandTotal)}</td><td>${money(i.advance)}</td><td class="due">${money(i.balance)}</td><td><input type="number" min="0" max="${pos(i.balance)}" step="1" id="payNow_${i.id}" value="0" onchange="applyPayment('${i.id}')"></td><td><button class="light" onclick="markFullyPaid('${i.id}')">Fully Paid</button> <button class="light" onclick="editInvoice('${i.id}')">Edit</button></td></tr>`).join("")||`<tr><td colspan="7" class="muted">No pending payments.</td></tr>`}</tbody></table></div></div></section>`}
+function applyPayment(id){let x=state.invoices.find(a=>a.id==id);if(!x)return;let payNow=pos(document.getElementById("payNow_"+id).value);if(payNow<=0)return;x.advance=pos(x.advance)+payNow;x.balance=Math.max(0,pos(x.grandTotal)-pos(x.advance));x.status=x.balance>0?"Not Received":"Received";save();render()}
+function markFullyPaid(id){let x=state.invoices.find(a=>a.id==id);if(!x||!confirm("Mark as fully paid?"))return;x.advance=x.grandTotal;x.balance=0;x.status="Received";save();render()}
+
+function recycle(){return`<section class="view ${state.currentView=="recycle"?"active":""}"><div class="panel"><p class="muted">Deleted invoices stay here for 30 days.</p><div style="overflow-x:auto"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Deleted</th><th>Actions</th></tr></thead><tbody>${state.deletedInvoices.map(i=>`<tr><td>${esc(i.invoiceNo)}</td><td>${esc(i.customer.name)}</td><td>${new Date(i.deletedAt).toLocaleString()}</td><td><button onclick="restore('${i.id}')">Restore</button> <button class="danger" onclick="forever('${i.id}')">Delete Forever</button></td></tr>`).join("")||`<tr><td colspan="4" class="muted">Recycle bin is empty.</td></tr>`}</tbody></table></div></div></section>`}
+function cleanup(){state.deletedInvoices=(state.deletedInvoices||[]).filter(i=>new Date(i.deletedAt).getTime()>Date.now()-2592e6)}
+function restore(i){let x=state.deletedInvoices.find(a=>a.id==i);if(x){state.deletedInvoices=state.deletedInvoices.filter(a=>a.id!=i);state.invoices.push(x);save();render()}}
+function forever(i){if(confirm("Permanently delete this invoice?")){state.deletedInvoices=state.deletedInvoices.filter(a=>a.id!=i);save();render()}}
+
+function settings(){
+    return`<section class="view ${state.currentView=="settings"?"active":""}"><div class="panel"><div class="grid c2"><label>Shop Name<input id="setShop" value="${esc(state.settings.shopName)}"></label><label>Slogan<input id="setSlogan" value="${esc(state.settings.slogan)}"></label><label>Shop GST Number<input id="setGstNo" value="${esc(state.settings.gstNumber)}"></label><label>Phone<input id="setPhone" value="${esc(state.settings.phone)}"></label><label>Email<input id="setEmail" value="${esc(state.settings.email)}"></label><label>UPI ID <small style="color:var(--brand)">(for Payment QR)</small><input id="setUpi" placeholder="yourname@upi or phone@bank" value="${esc(state.settings.upiId||"")}"></label><label>Default GST %<input id="setGst" type="number" min="0" step="0.01" value="${esc(state.settings.gstPercent??0)}"></label><label>Oil Service Interval (days)<input id="setOilDays" type="number" min="30" step="1" value="${esc(state.settings.oilServiceDays||90)}"></label></div><label style="margin-top:12px">Shop Address<textarea id="setAddress" rows="2">${esc(state.settings.address)}</textarea></label><div class="row" style="margin-top:16px"><button onclick="saveSettings()">Save Settings</button><button class="warn" onclick="resetInvoice()">Reset Invoice Number</button><button class="light" onclick="backup()">Backup Data</button><label style="max-width:240px">Restore Backup<input type="file" accept=".json" onchange="restoreBackup(this.files[0])"></label><button class="light" onclick="emailBackup()">Send Backup By Email</button></div></div></section>`}
+function saveSettings(){state.settings.shopName=get("setShop")||"Malar Auto Garage";state.settings.slogan=get("setSlogan")||"Best In Town #BLACKPERALRIDERS";state.settings.gstNumber=get("setGstNo").toUpperCase();state.settings.phone=get("setPhone");state.settings.email=get("setEmail");state.settings.upiId=get("setUpi").trim();state.settings.gstPercent=pos(get("setGst"));state.settings.oilServiceDays=pos(get("setOilDays"))||90;state.settings.address=get("setAddress");save();render()}
+function resetInvoice(){let v=prompt("Enter next invoice number",state.settings.nextInvoice);if(v!==null){state.settings.nextInvoice=Math.max(1,Number(v)||1);save();render()}}
+
+function backup(){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));a.download=`malar-auto-garage-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(a.href)}
+function restoreBackup(file){if(!file)return;let r=new FileReader();r.onload=e=>{try{state=merge(D,JSON.parse(e.target.result));save();render();alert("Backup restored.")}catch{alert("Invalid backup file.")}};r.readAsText(file)}
+function emailBackup(){backup();location.href=`mailto:${encodeURIComponent(state.settings.email||"")}?subject=${encodeURIComponent("Malar Auto Garage backup")}&body=${encodeURIComponent("Backup JSON has downloaded. Attach it to this email for cloud copy.")}`}
+
+function productModal(){return`<div id="modal" class="modal" onclick="if(event.target.id==='modal')closePicker()"><div class="modalBox"><div class="row"><h3>All Products</h3><button class="right light" onclick="closePicker()">Close</button></div><input id="pickSearch" placeholder="Search products..." oninput="renderPicker(this.value)"><div id="vehicleFilterPicker" class="vehicle-filter-info" style="margin-top:8px"><span class="vfi-icon">🔍</span><span id="vehicleFilterPickerText"></span></div><div id="picker" class="picker" style="margin-top:12px"></div></div></div>`}
+function openPicker(){modal.classList.add("open");let vehicleName=(document.getElementById("vehicleName")?.value||"").trim();let vfp=document.getElementById("vehicleFilterPicker");let vfpt=document.getElementById("vehicleFilterPickerText");if(vehicleName&&vfp&&vfpt){let matched=state.products.filter(p=>matchesVehicle(p,vehicleName));vfpt.innerHTML=`Filtering for <b>${esc(vehicleName)}</b> — ${matched.length} matching parts`;vfp.classList.add("active")}else if(vfp){vfp.classList.remove("active")}renderPicker("")}
+function closePicker(){modal.classList.remove("open")}
+function renderPicker(q=""){
+  let vehicleName=(document.getElementById("vehicleName")?.value||"").trim();
+  let filtered=state.products;
+  if(vehicleName){let matched=filtered.filter(p=>matchesVehicle(p,vehicleName));if(matched.length>0)filtered=matched}
+  filtered=filtered.filter(p=>!q||p.name.toLowerCase().includes(q.toLowerCase()));
+  picker.innerHTML=filtered.map(p=>`<button onclick="pickProduct('${p.id}')"><b>${esc(p.name)}</b><br><span class="muted">${money(p.price)}</span> ${p.inf?`<span class="inf-chip-picker">∞ Unlimited</span>`:`<span class="muted">| Qty ${p.qty||0}</span>`}<br>${vehicleChipsSmall(p.vehicle)}</button>`).join("")||`<p class="muted">No products.</p>`}
+function pickProduct(pid){let p=state.products.find(x=>x.id==pid);if(p){addRow({partNo:p.partNo||"",name:p.name,qty:1,price:p.price});preview()}}
+
+async function downloadPdf(){if(!window.html2canvas||!window.jspdf)return alert("PDF library is not loaded. Use Print / Save PDF or connect internet.");let node=document.getElementById("billPreview"),canvas=await html2canvas(node,{scale:2,backgroundColor:"#fff"}),{jsPDF}=window.jspdf,pdf=new jsPDF("p","mm","a4"),w=210,h=canvas.height*w/canvas.width;pdf.addImage(canvas.toDataURL("image/png"),"PNG",0,0,w,h);let invNo=get("invoiceNo")||"bill";pdf.save(`MAG-${invNo}.pdf`)}
+function sendWhatsApp(){let b=collect(),items=b.items.map((i,n)=>`${n+1}. ${i.name} Qty: ${i.qty} x ${money(i.price)} = ${money(i.qty*i.price)}`).join("\n"),txt=`Malar Auto Garage Invoice ${b.invoiceNo}%0ACustomer: ${encodeURIComponent(b.customer.name)}%0A${encodeURIComponent(items)}%0ATotal: ${encodeURIComponent(money(b.grandTotal))}%0AAdvance: ${encodeURIComponent(money(b.advance))}%0ABalance: ${encodeURIComponent(money(b.balance))}%0ADownload PDF and attach it in WhatsApp.`;window.open(`https://wa.me/?text=${txt}`,"_blank")}
+
+render();
+if(!location.hash)location.hash=state.currentView;
+</script></body></html>
